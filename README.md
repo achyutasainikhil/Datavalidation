@@ -1,1 +1,6 @@
-78,683,030 open rows, 705,704 closed rows, 477,197 members with closed rows (run on 7 Dec). The sample shows two rows per member: the closed row ends at the exact time the open row starts (2026-06-25 14:10:27). Name and birth date are the same in both rows, so the change is in another column.
+SELECT LEFT(CAST(RTMI_MEMBER_NUMBER AS VARCHAR(50)), 4) AS first_four, COUNT(*) AS member_rows
+FROM mpi_bronze.rtmi_individual
+WHERE EndDate >= '9999-01-01'
+  AND LEN(CAST(RTMI_MEMBER_NUMBER AS VARCHAR(50))) = 13
+GROUP BY LEFT(CAST(RTMI_MEMBER_NUMBER AS VARCHAR(50)), 4)
+ORDER BY member_rows DESC;
