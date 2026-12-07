@@ -1,11 +1,1 @@
-WITH g AS (
-  SELECT IRIS_ID, IngestedTime, COUNT(*) AS n,
-         SUM(CASE WHEN EndDate >= '9999-01-01' THEN 1 ELSE 0 END) AS open_rows
-  FROM mpi_bronze.iris_customer
-  GROUP BY IRIS_ID, IngestedTime
-)
-SELECT n, open_rows, COUNT(*) AS groups
-FROM g
-WHERE n > 2 OR open_rows = 0
-GROUP BY n, open_rows
-ORDER BY n, open_rows;
+78,683,030 open rows, 705,704 closed rows, 477,197 members with closed rows (run on 7 Dec). The sample shows two rows per member: the closed row ends at the exact time the open row starts (2026-06-25 14:10:27). Name and birth date are the same in both rows, so the change is in another column.
