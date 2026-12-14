@@ -1,31 +1,55 @@
-WITH g AS (
-  SELECT IRIS_ID, IngestedTime, COUNT(*) AS n,
-         SUM(CASE WHEN EndDate >= '9999-01-01' THEN 1 ELSE 0 END) AS open_rows
-  FROM mpi_bronze.iris_customer
-  GROUP BY IRIS_ID, IngestedTime
-)
-SELECT g.IRIS_ID, g.IngestedTime, g.n AS total_rows, g.open_rows,
-       MAX(c.FIRST_NAME) AS first_name,
-       MAX(c.LAST_NAME)  AS last_name
-FROM g
-JOIN mpi_bronze.iris_customer c
-  ON c.IRIS_ID = g.IRIS_ID AND c.IngestedTime = g.IngestedTime
-WHERE g.n > 2 OR g.open_rows = 0
-GROUP BY g.IRIS_ID, g.IngestedTime, g.n, g.open_rows
-ORDER BY g.n DESC, g.IRIS_ID;
+-- Examples of what a stricter rule would catch
+SELECT 'RTMI T without death date' AS observation, COUNT(*) AS rows_
+FROM mpi_bronze.rtmi_individual
+WHERE EndDate >= '9999-01-01' AND DECEASED_INDICATOR = 'T'
+  AND COALESCE(CAST(DATE_OF_DEATH AS VARCHAR(30)), '') = ''
+UNION ALL
+SELECT 'Iris unusual SSN start', COUNT(*) FROM mpi_bronze.iris_customer
+WHERE LEFT(SSN_TOKEN, 1) IN ('1', '2', '5', '6')
+UNION ALL
+SELECT 'Iris blank ZIP', COUNT(*) FROM mpi_bronze.iris_customer
+WHERE COALESCE(TRIM(ZIP_CODE), '') = '';
 
+---RTMI deceased (T) with no death date, open rows only---  
+SELECT TOP 100
+       RTMI_MEMBER_NUMBER,
+       DECEASED_INDICATOR,
+       DATE_OF_DEATH,
+       DATE_OF_BIRTH,
+       StartDate,
+       EndDate,
+       File_Date
+FROM mpi_bronze.rtmi_individual
+WHERE EndDate >= '9999-01-01'
+  AND DECEASED_INDICATOR = 'T'
+  AND COALESCE(CAST(DATE_OF_DEATH AS VARCHAR(30)), '') = ''
+ORDER BY RTMI_MEMBER_NUMBER;
 
-WITH g AS (
-  SELECT IRIS_ID, IngestedTime, COUNT(*) AS n,
-         SUM(CASE WHEN EndDate >= '9999-01-01' THEN 1 ELSE 0 END) AS open_rows
-  FROM mpi_bronze.iris_customer
-  GROUP BY IRIS_ID, IngestedTime
-)
-SELECT c.IRIS_ID, g.n AS total_rows, g.open_rows,
-       c.StartDate, c.EndDate, c.Event_type,
-       c.FIRST_NAME, c.LAST_NAME,
-       c.LINE1, c.LINE2, c.CITY, c.STATE, c.ZIP_CODE
-FROM mpi_bronze.iris_customer c
-JOIN g ON g.IRIS_ID = c.IRIS_ID AND g.IngestedTime = c.IngestedTime
-WHERE g.n > 2 OR g.open_rows = 0
-ORDER BY g.n DESC, c.IRIS_ID, c.StartDate;
+--- spread over delivery dates---
+SELECT CAST(File_Date AS DATE) AS file_date, COUNT(*) AS rows_
+FROM mpi_bronze.rtmi_individual
+WHERE EndDate >= '9999-01-01'
+  AND DECEASED_INDICATOR = 'T'
+  AND COALESCE(CAST(DATE_OF_DEATH AS VARCHAR(30)), '') = ''
+GROUP BY CAST(File_Date AS DATE)
+ORDER BY file_date;
+
+---Iris rows with a blank ZIP---
+SELECT TOP 100
+       IRIS_ID,
+       CITY,
+       STATE,
+       ZIP_CODE,
+       StartDate,
+       IngestedTime
+FROM mpi_bronze.iris_customer
+WHERE COALESCE(TRIM(ZIP_CODE), '') = ''
+ORDER BY IRIS_ID;
+
+---is the ZIP NULL, or an empty string---
+SELECT CASE WHEN ZIP_CODE IS NULL THEN 'NULL'
+            ELSE 'empty or spaces' END AS zip_kind,
+       COUNT(*) AS rows_
+FROM mpi_bronze.iris_customer
+WHERE COALESCE(TRIM(ZIP_CODE), '') = ''
+GROUP BY CASE WHEN ZIP_CODE IS NULL THEN 'NULL' ELSE 'empty or spaces' END;
