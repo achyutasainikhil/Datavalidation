@@ -1,8 +1,9 @@
-late, sqls = ["SALESFORCE_B2B_ACCOUNT", "SALESFORCE_B2B_OPPORTUNITY", "SALESFORCE_B2B_USER"], []
+print("User columns that differ:", [r["column"] for r in col_rows if r["table"] == "SALESFORCE_B2B_USER" and (r["values_match"] == "NO" or r["source_nulls"] != r["target_nulls"])])
+parts = []
 for tid, p in plan.items():
-    if p["table"] in late:
-        when = str(loaded_at(target_of(p["schema"], p["table"])))[:19]
-        ref = ".".join(sq(x) for x in src_names[tid].split(".", 2))
-        sqls.append(step2(tid).replace(f"FROM {ref})", f"FROM {ref} AT(TIMESTAMP => '{when} +0000'::TIMESTAMP_TZ))"))
-        print(p["table"], "as of", when, "UTC")
-save_sql("step3_as_of_load", B2B, ["\nUNION ALL\n".join(sqls)])
+    if p["table"] in ("SALESFORCE_B2B_ACCOUNT", "SALESFORCE_B2B_OPPORTUNITY"):
+        c, t, kind = next((c, t, k) for c, t, k, _ in p["common"] if name_key(c) == "createddate")
+        last = spark.table(target_of(p["schema"], p["table"])).selectExpr(f"DATE_FORMAT(MAX(CAST({bq(t)} AS TIMESTAMP)), 'yyyy-MM-dd HH:mm:ss')").first()[0]
+        limit = f"'{last} +0000'::TIMESTAMP_TZ" if kind == "tstz" else f"'{last}'::TIMESTAMP_NTZ"
+        parts.append(f"SELECT '{p['table']}' AS T, COUNT(*) AS NEW_RECORDS FROM {src_names[tid]} WHERE {sq(c)} > DATEADD(second, 1, {limit})")
+print("\nRun in Snowflake with the B2B role:\n\n" + "\nUNION ALL\n".join(parts) + ";")
