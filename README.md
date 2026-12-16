@@ -1,7 +1,9 @@
-from pyspark.sql import functions as F
-for _, _, table, _ in MAPPING:
-    d = spark.table(q(table)); n = d.count(); cols = d.columns
-    empty = d.select([F.sum((F.col(f"`{c}`").isNull() | (F.trim(F.col(f"`{c}`").cast("string")) == "")).cast("int")).alias(str(i)) for i, c in enumerate(cols)]).first()
-    uniq = d.select([F.countDistinct(F.col(f"`{c}`")).alias(str(i)) for i, c in enumerate(cols)]).first()
-    keys = [c for i, c in enumerate(cols) if empty[i] == 0 and uniq[i] == n]
-    print(f"{table}: {n} rows | possible single-column keys: {keys or 'none'}")
+from itertools import combinations
+for table in ["goalfile_spc", "goalfile_se", "compensation_rules_summary"]:
+    d = read_target(table).apply(lambda c: c.map(canon)).drop_duplicates()
+    full = [c for c in d.columns if d[c].notna().all()]
+    found = []
+    for size in (2, 3):
+        if not found: found = [k for k in combinations(full, size) if not d.duplicated(list(k)).any()]
+    print(f"{table}: {len(found)} combinations work, e.g. {found[:6]}")
+    print("   never empty:", full)
