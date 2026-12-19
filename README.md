@@ -1,1 +1,1 @@
-The other 3 are Salesforce tables (Account, Opportunity and User) that change every day through normal business activity, such as new records, logins and updates. They changed in Snowflake after the data was loaded into Fabric, so the small differences are expected timing differences rather than a pipeline defect. I'll confirm this after the next approved load, which is on hold while the business completes UAT.
+Please check the attached Excel reports for the detailed results
