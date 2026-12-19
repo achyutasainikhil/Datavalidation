@@ -1,20 +1,22 @@
-Hi team,
+Hi [Manager name],
 
-Here's an update on the YoY B2B source-to-target validation. I'm checking that the data loaded into the Fabric Bronze layer matches its sources before the PROD push.
+I wanted to give you a quick update on a new piece of work I picked up at TrustAge this week.
 
-Please check PBI 3617936 to see the full validation results. It has the requirements, acceptance criteria and links to the SharePoint and Snowflake reports: [PBI link]
+Context
+YoY B2B is a TrustAge data migration project. Business data from 8 SharePoint Excel files and 15 Snowflake tables is being loaded into the Bronze layer of Microsoft Fabric, ahead of a production release planned for next week. I was asked to do the source-to-target validation: confirm that the data in Fabric matches its sources exactly before it goes to production.
 
-Scope
-- 24 tables: 9 from SharePoint files and 15 from Snowflake
-- Checks: schema, row counts, nulls, duplicates, full value comparison and primary keys
+What I did
+- Built two reusable Fabric notebooks, one for SharePoint and one for Snowflake, that compare each source with its Fabric table on schema, row counts, nulls, duplicates and every value
+- Validated all 24 tables, covering about 7.5 million rows, and produced reports listing any failures down to the column level
 
-Approach
-I built two reusable Fabric notebooks, one for SharePoint and one for Snowflake. The Snowflake one compares checksums calculated on both sides, so no data rows leave Snowflake and the results contain only counts. Both produce an Excel report with a summary, column-level detail and a list of failures.
+Results
+- 21 of 24 tables match their source exactly
+- The other 3 are Salesforce tables that were updated in Snowflake after the data was loaded into Fabric, so the differences look like timing rather than a pipeline defect. I'll confirm this after the next approved load, which is on hold while the business completes UAT
+- I also found and raised a few source data issues, such as duplicate rows in two files
 
-Results (as of 12/18)
-- 21 of 24 tables match fully on schema, row counts and values
-- SharePoint: all 9 match, including the two tables updated today (Sales Staff Dates and Terr. Assign & Comp Dates)
-- Snowflake: 12 of 15 match. Account, Opportunity and User were updated in Snowflake after the load, so this looks like timing rather than a pipeline defect. Account and Opportunity each have exactly 10 newer records in Snowflake, and User differs only in login, last-modified and load timestamp columns, plus manager and signature
+The full details and reports are in PBI 3617936: [PBI link]
+
+Happy to walk you through it if that's useful.
 
 Thanks,
-Sai Nikhil Achyuta
+Sai
